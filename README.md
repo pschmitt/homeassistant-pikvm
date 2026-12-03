@@ -18,7 +18,7 @@ operations and optional SSH for system-level controls.
 - **Screen and OCR:** Capture a screen snapshot and expose recognized text from the kvmd OCR endpoint.
 - **Device status:** Show online state, kvmd version, CPU temperature and optional ATX target power.
 - **Controls:** Send virtual keyboard text or keys, reset the stream and operate ATX power. See [PiKVM controls](docs/controls.md).
-- **Optional SSH:** Control LEDs and OLED, check update status, or shut down the PiKVM host.
+- **Optional SSH:** Control LEDs and OLED, check update status, count connected clients, or shut down the PiKVM host.
 
 ## Install
 

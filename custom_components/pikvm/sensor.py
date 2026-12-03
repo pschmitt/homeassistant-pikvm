@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import PiKVMConfigEntry
-from .const import ATTR_FULL_TEXT, OCR_STATE_MAX_LENGTH
+from .const import ATTR_CLIENTS, ATTR_FULL_TEXT, OCR_STATE_MAX_LENGTH
 from .coordinator import PiKVMOcrCoordinator
 from .entity import PiKVMEntity, _dig, build_device_info
 
@@ -34,6 +34,8 @@ async def async_setup_entry(
         PiKVMCpuTemperatureSensor(runtime.coordinator),
         PiKVMVersionSensor(runtime.coordinator),
     ]
+    if runtime.ssh_client is not None:
+        entities.append(PiKVMConnectedClientsSensor(runtime.coordinator))
     if runtime.ocr_coordinator is not None:
         entities.append(PiKVMOcrSensor(runtime.ocr_coordinator))
 
@@ -111,3 +113,35 @@ class PiKVMVersionSensor(PiKVMEntity, SensorEntity):
         """Return the kvmd version."""
         version = _dig(self.coordinator.data.info, "system", "kvmd", "version")
         return str(version) if version is not None else None
+
+
+class PiKVMConnectedClientsSensor(PiKVMEntity, SensorEntity):
+    """Number of remote clients using the web UI, VNC or SSH (via SSH)."""
+
+    _attr_name = "Connected clients"
+    _attr_icon = "mdi:account-multiple"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({ATTR_CLIENTS})
+
+    def __init__(self, coordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, "connected_clients")
+
+    @property
+    def available(self) -> bool:
+        """Available only when the connection list could be fetched."""
+        return super().available and self.coordinator.data.ssh.clients is not None
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the number of distinct remote clients."""
+        clients = self.coordinator.data.ssh.clients
+        return len(clients) if clients is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose the clients and the services they use."""
+        clients = self.coordinator.data.ssh.clients
+        if clients is None:
+            return None
+        return {ATTR_CLIENTS: clients}
