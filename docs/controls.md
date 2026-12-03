@@ -17,16 +17,16 @@ are configurable in the options.
 
 ## Connected clients
 
-The SSH-backed **Connected clients** sensor counts remote addresses with an
-established connection to the web UI (ports 80/443, including its WebSocket),
-VNC (5900) or SSH (22). Home Assistant's own address is excluded, so the
-integration's polling, OCR, snapshots and SSH sessions, and other Home
-Assistant cameras reading from the PiKVM, do not count. A client only counts
-once it is seen in two consecutive updates, so short probes such as
-monitoring checks do not reset idle timers. Add addresses or networks (for
-example a monitoring host) under **Client addresses or networks to ignore**
-in the options. The `clients` attribute lists each address with the services
-it uses. A client behind a reverse proxy shows up as the proxy's address.
+The SSH-backed **Connected clients** sensor counts remote addresses that keep
+a connection open to the web UI (ports 80/443, including its WebSocket and
+console clients), VNC (5900) or SSH (22). A connection only counts once it is
+still open at the next update, so Home Assistant's own API requests,
+snapshots, OCR and status SSH sessions, as well as monitoring probes, never
+count, even when a real client uses the same host. Add addresses or networks
+that keep connections open without anyone using the PiKVM under **Client
+addresses or networks to ignore** in the options. The `clients` attribute
+lists each address with the services it uses. A client behind a reverse proxy
+shows up as the proxy's address.
 
 Use it to power the PiKVM off when nobody has used it for a while:
 

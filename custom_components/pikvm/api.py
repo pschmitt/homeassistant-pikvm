@@ -84,6 +84,9 @@ class PiKVMApiClient:
             "X-KVMD-User": username,
             "X-KVMD-Passwd": password,
         }
+        # Plain API requests close their connection right away so that Home
+        # Assistant's polling never looks like a persistent client.
+        self._request_headers = {**self._headers, "Connection": "close"}
 
     async def _request(
         self,
@@ -101,7 +104,7 @@ class PiKVMApiClient:
                 url,
                 params=params,
                 data=data,
-                headers=self._headers,
+                headers=self._request_headers,
                 timeout=aiohttp.ClientTimeout(total=DEFAULT_REQUEST_TIMEOUT),
             )
         except (TimeoutError, aiohttp.ClientError, OSError) as err:

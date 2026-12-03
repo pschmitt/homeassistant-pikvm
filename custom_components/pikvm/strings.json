@@ -62,7 +62,7 @@
           "ignored_clients": "Client addresses or networks to ignore"
         },
         "data_description": {
-          "ignored_clients": "Not counted by the connected clients sensor, e.g. monitoring hosts. Home Assistant's own address is always ignored."
+          "ignored_clients": "Never counted by the connected clients sensor, e.g. hosts that keep a monitoring connection open."
         }
       }
     }
