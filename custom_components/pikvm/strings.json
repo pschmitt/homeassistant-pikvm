@@ -58,7 +58,11 @@
           "ocr_enabled": "Enable the OCR sensor",
           "ocr_scan_interval": "OCR update interval in seconds",
           "ocr_lang": "OCR language (tesseract)",
-          "keymap": "Keyboard layout of the target (keymap)"
+          "keymap": "Keyboard layout of the target (keymap)",
+          "ignored_clients": "Client addresses or networks to ignore"
+        },
+        "data_description": {
+          "ignored_clients": "Not counted by the connected clients sensor, e.g. monitoring hosts. Home Assistant's own address is always ignored."
         }
       }
     }

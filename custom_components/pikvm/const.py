@@ -22,6 +22,7 @@ CONF_OCR_ENABLED = "ocr_enabled"
 CONF_OCR_SCAN_INTERVAL = "ocr_scan_interval"
 CONF_OCR_LANG = "ocr_lang"
 CONF_KEYMAP = "keymap"
+CONF_IGNORED_CLIENTS = "ignored_clients"
 
 DEFAULT_VERIFY_SSL = False
 DEFAULT_SSH_ENABLED = True

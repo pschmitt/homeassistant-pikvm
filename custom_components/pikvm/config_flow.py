@@ -35,6 +35,7 @@ from homeassistant.helpers.selector import (
 
 from .api import PiKVMApiClient, PiKVMApiError, PiKVMAuthError
 from .const import (
+    CONF_IGNORED_CLIENTS,
     CONF_KEYMAP,
     CONF_OCR_ENABLED,
     CONF_OCR_LANG,
@@ -301,6 +302,10 @@ class PiKVMOptionsFlow(OptionsFlow):
                         CONF_KEYMAP,
                         default=options.get(CONF_KEYMAP, DEFAULT_KEYMAP),
                     ): TextSelector(),
+                    vol.Optional(
+                        CONF_IGNORED_CLIENTS,
+                        default=options.get(CONF_IGNORED_CLIENTS, []),
+                    ): TextSelector(TextSelectorConfig(multiple=True)),
                 }
             ),
         )
