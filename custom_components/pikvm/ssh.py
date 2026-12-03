@@ -61,6 +61,8 @@ class PiKVMSshStatus:
     # Persistent remote clients (peer address -> services), set by the
     # coordinator from connections seen in consecutive polls
     clients: dict[str, list[str]] | None = None
+    # Persistent remote clients matching the configured ignore list
+    ignored_clients: dict[str, list[str]] | None = None
 
 
 def _split_host_port(endpoint: str) -> tuple[str, int] | None:

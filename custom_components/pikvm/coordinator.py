@@ -52,6 +52,11 @@ def _parse_networks(
     return networks
 
 
+def _sorted_clients(clients: dict[str, set[str]]) -> dict[str, list[str]]:
+    """Return clients sorted by address with sorted services."""
+    return {address: sorted(services) for address, services in sorted(clients.items())}
+
+
 class PiKVMDataUpdateCoordinator(DataUpdateCoordinator[PiKVMData]):
     """Poll the kvmd API (and optionally SSH) for device state.
 
@@ -85,7 +90,7 @@ class PiKVMDataUpdateCoordinator(DataUpdateCoordinator[PiKVMData]):
 
     def _persistent_clients(
         self, connections: list[tuple[str, int, str]] | None
-    ) -> dict[str, list[str]] | None:
+    ) -> tuple[dict[str, list[str]], dict[str, list[str]]] | None:
         """Group connections that were already open at the previous poll by client.
 
         Matching on the peer port as well as the address means only
@@ -93,22 +98,23 @@ class PiKVMDataUpdateCoordinator(DataUpdateCoordinator[PiKVMData]):
         sessions), while Home Assistant's own short requests, snapshots and
         status SSH sessions, as well as monitoring probes, never do, even
         when they come from the same host as a real client.
+
+        Returns (clients, ignored clients), or None when unknown.
         """
         if connections is None:
             self._previous_connections = set()
             return None
-        current = {
-            connection
-            for connection in connections
-            if not any(
-                ipaddress.ip_address(connection[0]) in network for network in self._ignored_networks
-            )
-        }
+        current = set(connections)
         clients: dict[str, set[str]] = {}
+        ignored: dict[str, set[str]] = {}
         for address, _port, service in current & self._previous_connections:
-            clients.setdefault(address, set()).add(service)
+            ip = ipaddress.ip_address(address)
+            target = (
+                ignored if any(ip in network for network in self._ignored_networks) else clients
+            )
+            target.setdefault(address, set()).add(service)
         self._previous_connections = current
-        return {address: sorted(services) for address, services in sorted(clients.items())}
+        return _sorted_clients(clients), _sorted_clients(ignored)
 
     async def _async_update_data(self) -> PiKVMData:
         """Fetch the current device state."""
@@ -139,7 +145,9 @@ class PiKVMDataUpdateCoordinator(DataUpdateCoordinator[PiKVMData]):
                     self._ssh_failure_logged = True
             else:
                 self._ssh_failure_logged = False
-            data.ssh.clients = self._persistent_clients(data.ssh.connections)
+            persistent = self._persistent_clients(data.ssh.connections)
+            if persistent is not None:
+                data.ssh.clients, data.ssh.ignored_clients = persistent
 
         return data
 

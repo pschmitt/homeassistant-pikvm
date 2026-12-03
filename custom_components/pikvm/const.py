@@ -40,6 +40,7 @@ DEFAULT_SSH_TIMEOUT = 15
 
 ATTR_FULL_TEXT = "full_text"
 ATTR_CLIENTS = "clients"
+ATTR_IGNORED_CLIENTS = "ignored_clients"
 
 SERVICE_SEND_TEXT = "send_text"
 SERVICE_SEND_KEY = "send_key"

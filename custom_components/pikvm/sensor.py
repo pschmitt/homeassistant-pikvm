@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import PiKVMConfigEntry
-from .const import ATTR_CLIENTS, ATTR_FULL_TEXT, OCR_STATE_MAX_LENGTH
+from .const import ATTR_CLIENTS, ATTR_FULL_TEXT, ATTR_IGNORED_CLIENTS, OCR_STATE_MAX_LENGTH
 from .coordinator import PiKVMOcrCoordinator
 from .entity import PiKVMEntity, _dig, build_device_info
 
@@ -121,7 +121,7 @@ class PiKVMConnectedClientsSensor(PiKVMEntity, SensorEntity):
     _attr_name = "Connected clients"
     _attr_icon = "mdi:account-multiple"
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _unrecorded_attributes = frozenset({ATTR_CLIENTS})
+    _unrecorded_attributes = frozenset({ATTR_CLIENTS, ATTR_IGNORED_CLIENTS})
 
     def __init__(self, coordinator) -> None:
         """Initialize the sensor."""
@@ -140,8 +140,8 @@ class PiKVMConnectedClientsSensor(PiKVMEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Expose the clients and the services they use."""
-        clients = self.coordinator.data.ssh.clients
-        if clients is None:
+        """Expose the counted and ignored clients and the services they use."""
+        ssh = self.coordinator.data.ssh
+        if ssh.clients is None:
             return None
-        return {ATTR_CLIENTS: clients}
+        return {ATTR_CLIENTS: ssh.clients, ATTR_IGNORED_CLIENTS: ssh.ignored_clients or {}}

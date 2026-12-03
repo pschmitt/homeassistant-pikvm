@@ -25,7 +25,8 @@ snapshots, OCR and status SSH sessions, as well as monitoring probes, never
 count, even when a real client uses the same host. Add addresses or networks
 that keep connections open without anyone using the PiKVM under **Client
 addresses or networks to ignore** in the options. The `clients` attribute
-lists each address with the services it uses. A client behind a reverse proxy
+lists each counted address with the services it uses, `ignored_clients` the
+connected addresses skipped by that option. A client behind a reverse proxy
 shows up as the proxy's address.
 
 Use it to power the PiKVM off when nobody has used it for a while:
