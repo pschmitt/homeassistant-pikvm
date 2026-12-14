@@ -41,6 +41,25 @@ directory and restart.
 |-------|-------------|
 | [PiKVM controls](docs/controls.md) | API-backed entities, optional SSH and keyboard actions |
 
+## Nix
+
+The flake packages the integration for NixOS. Add it to
+`services.home-assistant.customComponents`:
+
+```nix
+{
+  inputs.pikvm.url = "github:pschmitt/homeassistant-pikvm";
+
+  # in a NixOS module
+  services.home-assistant.customComponents = [
+    inputs.pikvm.packages.${pkgs.stdenv.hostPlatform.system}.pikvm
+  ];
+}
+```
+
+Or apply `inputs.pikvm.overlays.default` and use
+`pkgs.home-assistant-custom-components.pikvm`.
+
 ## License
 
 [GPL-3.0](LICENSE). PiKVM logos belong to their respective owners and are not
