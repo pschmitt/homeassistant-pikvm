@@ -18,6 +18,8 @@ CONF_SSH_ENABLED = "ssh_enabled"
 CONF_SSH_USERNAME = "ssh_username"
 CONF_SSH_PORT = "ssh_port"
 CONF_SSH_KEY_PATH = "ssh_key_path"
+# Config entry id of an SSH Host (ssh_host integration); replaces the fields above.
+CONF_SSH_HOST_ENTRY = "ssh_host_entry"
 CONF_OCR_ENABLED = "ocr_enabled"
 CONF_OCR_SCAN_INTERVAL = "ocr_scan_interval"
 CONF_OCR_LANG = "ocr_lang"

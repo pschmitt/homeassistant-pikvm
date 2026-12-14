@@ -8,10 +8,14 @@ snapshot endpoint and exposes full results in the `full_text` attribute.
 ATX buttons and the target-power binary sensor appear only with ATX enabled.
 
 Optional SSH access enables status LEDs, OLED control, update status, a
-connected-clients sensor and host shutdown. Enter an SSH username (default `root`) and a private-key file path
-readable by Home Assistant (default `/config/.ssh/id_ed25519`). Authorize the
-matching public key on the PiKVM host, or disable SSH features in the config
-flow if they are not needed. The update interval defaults to 30 seconds;
+connected-clients sensor and host shutdown. Pick the PiKVM as an
+[SSH Host](https://github.com/pschmitt/homeassistant-ssh-host) device, which
+pins its host key and shares one connection; the PiKVM device then shows as
+connected via it. Without SSH Host, open **Manual SSH settings** and enter an
+SSH username (default `root`) and a private-key file path readable by Home
+Assistant (default `/config/.ssh/id_ed25519`). Authorize the matching public
+key on the PiKVM host, or disable SSH features in the config flow if they are
+not needed. The update interval defaults to 30 seconds;
 OCR enablement, interval and language and the keyboard keymap (default `de`)
 are configurable in the options.
 

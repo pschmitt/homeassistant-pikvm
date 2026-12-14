@@ -11,9 +11,22 @@
           "password": "Password",
           "verify_ssl": "Verify SSL certificate",
           "ssh_enabled": "Enable SSH features (LEDs, OLED, update status, shutdown)",
-          "ssh_username": "SSH username",
-          "ssh_port": "SSH port",
-          "ssh_key_path": "SSH private key path"
+          "ssh_host_entry": "SSH Host device"
+        },
+        "data_description": {
+          "ssh_host_entry": "The PiKVM as an SSH host set up with the SSH Host integration."
+        },
+        "sections": {
+          "ssh_manual": {
+            "name": "Manual SSH settings",
+            "description": "Only used when no SSH Host device is selected.",
+            "data": {
+              "ssh_username": "SSH username",
+              "ssh_port": "SSH port",
+              "ssh_key_path": "SSH private key path"
+            },
+            "data_description": {}
+          }
         }
       },
       "reconfigure": {
@@ -25,9 +38,22 @@
           "password": "Password",
           "verify_ssl": "Verify SSL certificate",
           "ssh_enabled": "Enable SSH features (LEDs, OLED, update status, shutdown)",
-          "ssh_username": "SSH username",
-          "ssh_port": "SSH port",
-          "ssh_key_path": "SSH private key path"
+          "ssh_host_entry": "SSH Host device"
+        },
+        "data_description": {
+          "ssh_host_entry": "The PiKVM as an SSH host set up with the SSH Host integration."
+        },
+        "sections": {
+          "ssh_manual": {
+            "name": "Manual SSH settings",
+            "description": "Only used when no SSH Host device is selected.",
+            "data": {
+              "ssh_username": "SSH username",
+              "ssh_port": "SSH port",
+              "ssh_key_path": "SSH private key path"
+            },
+            "data_description": {}
+          }
         }
       },
       "reauth_confirm": {

@@ -170,3 +170,33 @@ class PiKVMSshClient:
     async def async_shutdown(self) -> None:
         """Shut down the PiKVM host."""
         await self.async_run(SHUTDOWN_COMMAND)
+
+
+class PiKVMSshHostClient(PiKVMSshClient):
+    """Run commands through an SSH Host device (the ssh_host integration).
+
+    Nothing is imported from ssh_host, so PiKVM also works without it.
+    """
+
+    def __init__(self, hass, entry_id: str, timeout: float = DEFAULT_SSH_TIMEOUT) -> None:
+        """Initialize the client; the SSH Host entry is resolved on every call."""
+        super().__init__(host="", username="", port=0, key_path=None, timeout=timeout)
+        self._hass = hass
+        self._entry_id = entry_id
+
+    async def async_run(self, command: str) -> str:
+        """Run a command on the SSH Host and return its stdout."""
+        from homeassistant.config_entries import ConfigEntryState
+        from homeassistant.exceptions import HomeAssistantError
+
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None or entry.domain != "ssh_host":
+            raise PiKVMSshError("The selected SSH host no longer exists")
+        if entry.state is not ConfigEntryState.LOADED:
+            raise PiKVMSshError(f"SSH host {entry.title} is not loaded")
+        host = entry.runtime_data
+        try:
+            result = await host.async_run(command, timeout=self._timeout)
+        except HomeAssistantError as err:
+            raise PiKVMSshError(f"SSH command failed on {host.label}: {err}") from err
+        return result.stdout

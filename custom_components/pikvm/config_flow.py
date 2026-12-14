@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
+from homeassistant import data_entry_flow
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -22,9 +23,12 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    ConfigEntrySelector,
+    ConfigEntrySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -41,6 +45,7 @@ from .const import (
     CONF_OCR_LANG,
     CONF_OCR_SCAN_INTERVAL,
     CONF_SSH_ENABLED,
+    CONF_SSH_HOST_ENTRY,
     CONF_SSH_KEY_PATH,
     CONF_SSH_PORT,
     CONF_SSH_USERNAME,
@@ -59,6 +64,9 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+SECTION_SSH_MANUAL = "ssh_manual"
+_SSH_ON = {"field": CONF_SSH_ENABLED, "value": True}
 
 
 async def _async_validate(hass: HomeAssistant, data: dict[str, Any]) -> None:
@@ -98,19 +106,47 @@ def _connection_schema(
             CONF_SSH_ENABLED,
             default=defaults.get(CONF_SSH_ENABLED, DEFAULT_SSH_ENABLED),
         ): BooleanSelector(),
-        vol.Required(
-            CONF_SSH_USERNAME,
-            default=defaults.get(CONF_SSH_USERNAME, DEFAULT_SSH_USERNAME),
-        ): TextSelector(),
-        vol.Required(
-            CONF_SSH_PORT,
-            default=defaults.get(CONF_SSH_PORT, DEFAULT_SSH_PORT),
-        ): NumberSelector(NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)),
-        vol.Required(
-            CONF_SSH_KEY_PATH,
-            default=defaults.get(CONF_SSH_KEY_PATH, DEFAULT_SSH_KEY_PATH),
-        ): TextSelector(),
+        data_entry_flow.Optional(
+            CONF_SSH_HOST_ENTRY,
+            visible=_SSH_ON,
+            **(
+                {"description": {"suggested_value": defaults[CONF_SSH_HOST_ENTRY]}}
+                if defaults.get(CONF_SSH_HOST_ENTRY)
+                else {}
+            ),
+        ): ConfigEntrySelector(ConfigEntrySelectorConfig(integration="ssh_host")),
+        # Used without an SSH Host device; collapsed because most setups pick one.
+        data_entry_flow.Required(SECTION_SSH_MANUAL, visible=_SSH_ON): section(
+            vol.Schema(
+                {
+                    vol.Required(
+                        CONF_SSH_USERNAME,
+                        default=defaults.get(CONF_SSH_USERNAME, DEFAULT_SSH_USERNAME),
+                    ): TextSelector(),
+                    vol.Required(
+                        CONF_SSH_PORT,
+                        default=defaults.get(CONF_SSH_PORT, DEFAULT_SSH_PORT),
+                    ): NumberSelector(
+                        NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
+                    ),
+                    vol.Required(
+                        CONF_SSH_KEY_PATH,
+                        default=defaults.get(CONF_SSH_KEY_PATH, DEFAULT_SSH_KEY_PATH),
+                    ): TextSelector(),
+                }
+            ),
+            {"collapsed": True},
+        ),
     }
+
+
+def _flatten(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Merge the manual SSH section into the top level."""
+    data = {k: v for k, v in user_input.items() if k != SECTION_SSH_MANUAL}
+    data.update(user_input.get(SECTION_SSH_MANUAL) or {})
+    data.setdefault(CONF_SSH_PORT, DEFAULT_SSH_PORT)
+    data[CONF_SSH_HOST_ENTRY] = data.get(CONF_SSH_HOST_ENTRY) or ""
+    return data
 
 
 def _user_schema(defaults: Mapping[str, Any]) -> vol.Schema:
@@ -143,6 +179,7 @@ class PiKVMConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            user_input = _flatten(user_input)
             try:
                 await _async_validate(self.hass, user_input)
             except PiKVMAuthError:
@@ -174,6 +211,7 @@ class PiKVMConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
 
         if user_input is not None:
+            user_input = _flatten(user_input)
             user_input[CONF_SSH_PORT] = int(user_input[CONF_SSH_PORT])
             # An empty password means: keep the current one
             if not user_input.get(CONF_PASSWORD):

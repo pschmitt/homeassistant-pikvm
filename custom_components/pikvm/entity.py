@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import CONF_SSH_HOST_ENTRY, DOMAIN
 from .coordinator import PiKVMDataUpdateCoordinator
 
 
@@ -35,7 +36,27 @@ def build_device_info(coordinator: PiKVMDataUpdateCoordinator) -> DeviceInfo:
         serial_number=platform.get("serial"),
         sw_version=_dig(info, "system", "kvmd", "version"),
         configuration_url=coordinator.client.base_url,
+        **_ssh_host_via_device(coordinator),
     )
+
+
+def _ssh_host_via_device(coordinator: PiKVMDataUpdateCoordinator) -> dict[str, Any]:
+    """Return DeviceInfo keys linking to the SSH Host device it goes through."""
+    entry_id = coordinator.config_entry.data.get(CONF_SSH_HOST_ENTRY)
+    if not entry_id:
+        return {}
+    registry = dr.async_get(coordinator.hass)
+    identifier = ("ssh_host", entry_id)
+    if hasattr(registry, "async_get_device_by_identifier"):  # HA 2026.12+
+        device = registry.async_get_device_by_identifier(identifier, entry_id)
+    else:
+        device = registry.async_get_device(identifiers={identifier})
+    if device is None:
+        return {}
+    # HA 2026.12 links by device id; older versions take the identifier.
+    if "via_device_id" in DeviceInfo.__annotations__:
+        return {"via_device_id": device.id}
+    return {"via_device": ("ssh_host", entry_id)}
 
 
 class PiKVMEntity(CoordinatorEntity[PiKVMDataUpdateCoordinator]):

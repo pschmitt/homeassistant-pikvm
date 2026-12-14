@@ -15,6 +15,7 @@ from .api import PiKVMApiClient
 from .const import (
     CONF_OCR_ENABLED,
     CONF_SSH_ENABLED,
+    CONF_SSH_HOST_ENTRY,
     CONF_SSH_KEY_PATH,
     CONF_SSH_PORT,
     CONF_SSH_USERNAME,
@@ -29,7 +30,7 @@ from .const import (
 )
 from .coordinator import PiKVMDataUpdateCoordinator, PiKVMOcrCoordinator
 from .services import async_setup_services
-from .ssh import PiKVMSshClient
+from .ssh import PiKVMSshClient, PiKVMSshHostClient
 
 
 @dataclass
@@ -69,7 +70,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PiKVMConfigEntry)
     )
 
     ssh_client: PiKVMSshClient | None = None
-    if config_entry.data.get(CONF_SSH_ENABLED, DEFAULT_SSH_ENABLED):
+    if config_entry.data.get(CONF_SSH_ENABLED, DEFAULT_SSH_ENABLED) and config_entry.data.get(
+        CONF_SSH_HOST_ENTRY
+    ):
+        ssh_client = PiKVMSshHostClient(hass, config_entry.data[CONF_SSH_HOST_ENTRY])
+    elif config_entry.data.get(CONF_SSH_ENABLED, DEFAULT_SSH_ENABLED):
         ssh_client = PiKVMSshClient(
             host=config_entry.data[CONF_HOST],
             username=config_entry.data.get(CONF_SSH_USERNAME, DEFAULT_SSH_USERNAME),
