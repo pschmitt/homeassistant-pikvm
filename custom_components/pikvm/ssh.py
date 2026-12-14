@@ -19,6 +19,9 @@ CONNECTION_SERVICES: dict[int, str] = {22: "ssh", 80: "web", 443: "web", 5900: "
 
 # One round trip per coordinator refresh: everything in a single command.
 STATUS_COMMAND = (
+    # The connection this command arrives on, so that it is not counted: SSH
+    # Host keeps it open between polls.
+    'echo "self=$SSH_CONNECTION"; '
     "test -e /var/lib/pacman/db.lck && echo updating=1 || echo updating=0; "
     "grep -q '\\[none\\]' /sys/class/leds/led*/trigger && echo leds=0 || echo leds=1; "
     "systemctl --quiet is-active kvmd-oled && echo oled=1 || echo oled=0; "
@@ -76,6 +79,15 @@ def _split_host_port(endpoint: str) -> tuple[str, int] | None:
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     return str(address), port_number
+
+
+def _parse_ssh_connection(value: str) -> tuple[str, int] | None:
+    """Return the peer of $SSH_CONNECTION ("client port server port")."""
+    fields = value.split()
+    if len(fields) != 4:
+        return None
+    address, port = fields[:2]
+    return _split_host_port(f"{address}:{port}")
 
 
 def parse_connections(lines: list[str]) -> list[tuple[str, int, str]]:
@@ -143,10 +155,13 @@ class PiKVMSshClient:
         status = PiKVMSshStatus()
         connections: list[str] = []
         ss_ok = False
+        own_peer: tuple[str, int] | None = None
         for line in output.splitlines():
             key, _, value = line.strip().partition("=")
             if key == "conn":
                 connections.append(value)
+            elif key == "self":
+                own_peer = _parse_ssh_connection(value)
             elif key == "ss":
                 ss_ok = value == "0"
             elif key == "updating":
@@ -156,7 +171,11 @@ class PiKVMSshClient:
             elif key == "oled":
                 status.oled_on = value == "1"
         if ss_ok:
-            status.connections = parse_connections(connections)
+            status.connections = [
+                connection
+                for connection in parse_connections(connections)
+                if connection[:2] != own_peer
+            ]
         return status
 
     async def async_set_leds(self, enabled: bool) -> None:

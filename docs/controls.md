@@ -25,8 +25,8 @@ The SSH-backed **Connected clients** sensor counts remote addresses that keep
 a connection open to the web UI (ports 80/443, including its WebSocket and
 console clients), VNC (5900) or SSH (22). A connection only counts once it is
 still open at the next update, so Home Assistant's own API requests,
-snapshots, OCR and status SSH sessions, as well as monitoring probes, never
-count, even when a real client uses the same host. Add addresses or networks
+snapshots, OCR and status SSH sessions (including the connection SSH Host keeps
+open), as well as monitoring probes, never count, even when a real client uses the same host. Add addresses or networks
 that keep connections open without anyone using the PiKVM under **Client
 addresses or networks to ignore** in the options. The `clients` attribute
 lists each counted address with the services it uses, `ignored_clients` the
