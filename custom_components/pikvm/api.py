@@ -24,13 +24,33 @@ KEY_ALIASES: dict[str, str] = {
     "BACKSPACE": "Backspace",
     "DEL": "Delete",
     "DELETE": "Delete",
-    "CTRL-ALT-DEL": "ctrl-alt-del",
-    "CTRL+ALT+DEL": "ctrl-alt-del",
+    "CTRL": "ControlLeft",
+    "ALT": "AltLeft",
+    "SHIFT": "ShiftLeft",
+    "META": "MetaLeft",
+    "CTRL-ALT-DEL": "ControlLeft+AltLeft+Delete",
 }
 
 # QWERTZ fixup: kvmd web key names are layout-agnostic key positions, so on
 # a German target keymap the Y and Z positions are swapped.
 QWERTZ_SWAP = {"z": "y", "y": "z", "Z": "Y", "Y": "Z"}
+
+
+def parse_key_combo(combo: str) -> list[str]:
+    """Split a key or "+"-joined combination into kvmd web key names.
+
+    Single letters and digits are accepted as well: "ALT+P" is AltLeft + KeyP.
+    """
+    combo = KEY_ALIASES.get(combo.strip().upper(), combo)
+    keys = []
+    for part in combo.split("+"):
+        key = part.strip()
+        if not key:
+            raise PiKVMApiError(f"Invalid key combination: {combo!r}")
+        if len(key) == 1 and key.isascii() and key.isalnum():
+            key = f"Digit{key}" if key.isdigit() else f"Key{key.upper()}"
+        keys.append(KEY_ALIASES.get(key.upper(), key))
+    return keys
 
 
 class PiKVMApiError(Exception):
@@ -242,22 +262,22 @@ class PiKVMApiClient:
         await self._ws_send_key(ws, key, False)
 
     async def async_send_key(self, key: str, delay: float = 0.2) -> None:
-        """Press and release a single (special) key.
+        """Press and release a key or a key combination.
 
         Accepts kvmd web key names (Escape, Enter, KeyA, F2, ...) plus a few
-        friendly aliases (ESC, ENTER, CTRL-ALT-DEL, ...).
+        friendly aliases (ESC, ENTER, CTRL-ALT-DEL, ...). Join keys with "+"
+        for a combination: all but the last are held while the last is pressed.
         """
-        key = KEY_ALIASES.get(key.strip().upper(), key.strip())
+        *held, last = parse_key_combo(key)
         try:
             async with self._ws_connect() as ws:
-                if key == "ctrl-alt-del":
-                    await self._ws_send_key(ws, "ControlLeft", True)
-                    await self._ws_send_key(ws, "AltLeft", True)
-                    await self._ws_press_key(ws, "Delete", delay)
-                    await self._ws_send_key(ws, "AltLeft", False)
-                    await self._ws_send_key(ws, "ControlLeft", False)
-                else:
-                    await self._ws_press_key(ws, key, delay)
+                try:
+                    for modifier in held:
+                        await self._ws_send_key(ws, modifier, True)
+                    await self._ws_press_key(ws, last, delay)
+                finally:
+                    for modifier in reversed(held):
+                        await self._ws_send_key(ws, modifier, False)
         except (TimeoutError, aiohttp.ClientError, OSError) as err:
             raise PiKVMApiError(f"Error sending key {key}: {err}") from err
 

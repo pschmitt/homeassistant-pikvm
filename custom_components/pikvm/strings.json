@@ -122,11 +122,11 @@
     },
     "send_key": {
       "name": "Send key",
-      "description": "Press a single key on the target (e.g. Escape, Enter, F2, CTRL-ALT-DEL).",
+      "description": "Press a key or key combination on the target (e.g. Escape, F2, ALT+P, CTRL-ALT-DEL).",
       "fields": {
         "key": {
           "name": "Key",
-          "description": "Web key name (Escape, Enter, KeyA, Digit1, F2, ...) or alias (ESC, ENTER, CTRL-ALT-DEL)."
+          "description": "Web key name (Escape, Enter, KeyA, Digit1, F2, ...) or alias (ESC, ENTER, CTRL, ALT, SHIFT, META, CTRL-ALT-DEL). Join keys with + for a combination."
         },
         "delay": {
           "name": "Delay",

@@ -65,3 +65,12 @@ action: pikvm.send_key
 data:
   key: CTRL-ALT-DEL
 ```
+
+Join keys with `+` to press a combination. All keys but the last are held
+while the last one is pressed:
+
+```yaml
+action: pikvm.send_key
+data:
+  key: ALT+P
+```
