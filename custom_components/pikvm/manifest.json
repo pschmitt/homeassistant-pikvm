@@ -1,6 +1,9 @@
 {
   "domain": "pikvm",
   "name": "PiKVM",
+  "after_dependencies": [
+    "ssh_host"
+  ],
   "codeowners": [
     "@pschmitt"
   ],
