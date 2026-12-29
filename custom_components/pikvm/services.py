@@ -52,6 +52,18 @@ def _expand_text(text: str) -> str:
     return text.replace("\\n", "\n").replace("<enter>", "\n")
 
 
+def _config_entry_ids(device: dr.DeviceEntry) -> set[str]:
+    """Return the IDs of the config entries a device belongs to.
+
+    A device belongs to a single config entry since HA Core 2026.8, and reading
+    config_entries is deprecated. It is still the way to read a device from before
+    that split (a composite device), and the only one on older versions.
+    """
+    if getattr(device, "is_composite_device", True):
+        return set(device.config_entries)
+    return {device.config_entry_id}
+
+
 def _async_resolve_entry(hass: HomeAssistant, call: ServiceCall) -> ConfigEntry:
     """Resolve the targeted config entry from the service call."""
     entries = [
@@ -75,7 +87,7 @@ def _async_resolve_entry(hass: HomeAssistant, call: ServiceCall) -> ConfigEntry:
     if device is None:
         raise ServiceValidationError(f"Unknown device_id: {device_id}")
     for entry in entries:
-        if entry.entry_id in device.config_entries:
+        if entry.entry_id in _config_entry_ids(device):
             return entry
     raise ServiceValidationError(f"Device {device_id} is not a PiKVM device")
 
